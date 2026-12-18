@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 /**
  * A short intro overlay. The page underneath is always rendered (and
@@ -11,11 +12,10 @@ export default function Loader() {
   const [count, setCount] = useState(0);
   const [phase, setPhase] = useState<"counting" | "leaving" | "gone">("counting");
 
+  const reducedMotion = usePrefersReducedMotion(false);
+
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPhase("gone");
-      return;
-    }
+    if (reducedMotion) return;
 
     const duration = 900;
     const start = performance.now();
@@ -33,7 +33,7 @@ export default function Loader() {
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (phase !== "leaving") return;
@@ -41,7 +41,7 @@ export default function Loader() {
     return () => clearTimeout(timer);
   }, [phase]);
 
-  if (phase === "gone") return null;
+  if (reducedMotion || phase === "gone") return null;
 
   return (
     <div

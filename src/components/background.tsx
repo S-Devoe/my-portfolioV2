@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Particles from "@/components/effects/particles-effect";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 /**
  * One particle field fixed behind the whole page, so every section has the
@@ -9,13 +9,10 @@ import Particles from "@/components/effects/particles-effect";
  * reduced motion.
  */
 export default function Background() {
-  const [motionOk, setMotionOk] = useState(false);
+  // Assume reduced motion on the server so the canvas only mounts in the browser.
+  const reducedMotion = usePrefersReducedMotion(true);
 
-  useEffect(() => {
-    setMotionOk(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
-
-  if (!motionOk) return null;
+  if (reducedMotion) return null;
 
   return (
     <div aria-hidden="true" className="fixed inset-0 z-0 opacity-50 pointer-events-none">

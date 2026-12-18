@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { profile } from "@/data/profile";
 
+const formatTime = () =>
+  new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: profile.timeZone,
+  }).format(new Date());
+
+const subscribeToClock = (onTick: () => void) => {
+  const timer = setInterval(onTick, 30_000);
+  return () => clearInterval(timer);
+};
+
 function LocalTime() {
-  const [time, setTime] = useState("");
-
-  useEffect(() => {
-    const format = () =>
-      new Intl.DateTimeFormat("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: profile.timeZone,
-      }).format(new Date());
-
-    setTime(format());
-    const timer = setInterval(() => setTime(format()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  // Empty on the server so the static HTML never shows a stale time.
+  const time = useSyncExternalStore(subscribeToClock, formatTime, () => "");
 
   return <span className="tabular-nums">{time || "--:--"}</span>;
 }
