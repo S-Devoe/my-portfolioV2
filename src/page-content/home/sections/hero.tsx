@@ -1,119 +1,95 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import gsap from "gsap";
-import Particles from "@/components/effects/particles-effect";
+import { useEffect, useState } from "react";
+import { profile } from "@/data/profile";
 
-export default function HeroSection({ loading }: { loading: boolean }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const paraRef = useRef<HTMLParagraphElement>(null);
-
-  const startYear = 2021;
-  const currentYear = new Date().getFullYear();
-  const yearsOfExperience = currentYear - startYear;
+function LocalTime() {
+  const [time, setTime] = useState("");
 
   useEffect(() => {
-    if (!loading) {
-      const ctx = gsap.context(() => {
-        const tl = gsap.timeline();
+    const format = () =>
+      new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: profile.timeZone,
+      }).format(new Date());
 
-        tl.fromTo(
-          containerRef.current,
-          { opacity: 0, y: "100vh" },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 1.2,
-            ease: "power2.out",
-          }
-        );
+    setTime(format());
+    const timer = setInterval(() => setTime(format()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
-        tl.fromTo(
-          headingRef.current,
-          { opacity: 0, y: 50 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 1,
-            ease: "power3.out",
-          },
-          "-=0.6"
-        );
+  return <span className="tabular-nums">{time || "--:--"}</span>;
+}
 
-        tl.fromTo(
-          paraRef.current,
-          { opacity: 0, y: 50 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 1,
-            ease: "power3.out",
-          },
-          "-=0.8"
-        );
-      });
-
-      if (paraRef.current) {
-        const words = paraRef.current.querySelectorAll("span");
-
-        gsap.fromTo(
-          words,
-          {
-            opacity: 1,
-            y: 0,
-            rotation: 0,
-          },
-          {
-            opacity: 0,
-            y: 100,
-            rotation: gsap.utils.random(-90, 90, 1),
-            stagger: 0.05,
-            ease: "power4.out",
-            scrollTrigger: {
-              trigger: paraRef.current,
-              start: "top center+=100",
-              end: "bottom top",
-              toggleActions: "play none none none",
-            },
-          }
-        );
-      }
-
-      return () => ctx.revert();
-    }
-  }, [loading]);
-
+export default function HeroSection() {
   return (
-    <div
-      ref={containerRef}
-      className="relative min-h-svh px-6 py-20 flex flex-col items-center justify-center text-center opacity-0 translate-y-10 bg-black text-white"
+    <section
+      id="top"
+      aria-label="Introduction"
+      className="relative min-h-svh px-6 md:px-10 pt-36 pb-10 flex flex-col justify-end"
+      style={{ "--intro-delay": "1.25s" } as React.CSSProperties}
     >
-      <Particles
-        particleColors={["#ffffff", "#ffffff"]}
-        particleCount={700}
-        particleSpread={20}
-        speed={0.25}
-        particleBaseSize={100}
-        moveParticlesOnHover={true}
-        alphaParticles={false}
-        disableRotation={false}
-        className="absolute inset-0 z-0 "
-      />
-      <h1 ref={headingRef} className="text-4xl md:text-6xl font-bold mb-4">
-        Hi, I&apos;m{" "}
-        <span className="text-teal-400 inline-block">Lagbalu Lateef,</span>{" "}
-        <br /> but you can call me
-        <br />
-        <span className="text-white">Deevoe</span>.
-      </h1>
-      <p ref={paraRef} className="text-xl max-w-3xl text-gray-200">
-        I&apos;m a full-stack engineer with over {yearsOfExperience} years of
-        hands-on experience building scalable web apps, real-time systems, and
-        sleek user interfaces. I thrive at the intersection of frontend finesse
-        and backend performance — turning ideas and Figma designs into polished,
-        production-ready products.
-      </p>
-    </div>
+
+      <div className="relative z-10 max-w-6xl w-full mx-auto">
+        <p className="label rise" style={{ "--d": 0 } as React.CSSProperties}>
+          {profile.role} <span className="text-accent">/</span> {profile.location}
+        </p>
+
+        <h1 className="mt-6 font-extrabold tracking-[-0.045em] leading-[0.9] text-[clamp(3.4rem,13vw,11.5rem)]">
+          <span className="block rise" style={{ "--d": 1 } as React.CSSProperties}>
+            Lagbalu
+          </span>
+          <span className="block rise" style={{ "--d": 2 } as React.CSSProperties}>
+            Lateef<span className="text-accent">.</span>
+          </span>
+        </h1>
+
+        <div className="mt-10 md:mt-14 grid md:grid-cols-12 gap-8 items-end">
+          <p
+            className="rise md:col-span-7 text-xl md:text-2xl leading-snug font-extralight text-paper/90"
+            style={{ "--d": 4 } as React.CSSProperties}
+          >
+            Also known as <span className="font-normal text-paper">Deevoe</span>. {profile.headline}{" "}
+            <span className="text-mute">
+              {profile.yearsOfExperience}+ years shipping web apps, APIs and realtime systems with
+              TypeScript and Go.
+            </span>
+          </p>
+
+          <div
+            className="rise md:col-span-5 flex flex-wrap md:justify-end gap-3"
+            style={{ "--d": 5 } as React.CSSProperties}
+          >
+            <a
+              href="#work"
+              className="inline-flex items-center gap-3 bg-paper text-ink rounded-full pl-6 pr-5 py-3.5 font-normal transition-colors duration-300 hover:bg-accent"
+            >
+              See my work
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m0 0-6-6m6 6 6-6" />
+              </svg>
+            </a>
+            <a
+              href="#contact"
+              className="inline-flex items-center border border-line rounded-full px-6 py-3.5 transition-colors duration-300 hover:border-paper"
+            >
+              Get in touch
+            </a>
+          </div>
+        </div>
+
+        <div
+          className="rise mt-14 md:mt-20 pt-5 border-t border-line flex flex-wrap items-center justify-between gap-x-8 gap-y-2 label"
+          style={{ "--d": 7 } as React.CSSProperties}
+        >
+          <span>
+            Lagos <LocalTime /> <abbr title="West Africa Time" className="no-underline">WAT</abbr>
+          </span>
+          <span className="hidden sm:inline">Working with teams worldwide</span>
+          <span>Since {profile.startYear}</span>
+        </div>
+      </div>
+    </section>
   );
 }

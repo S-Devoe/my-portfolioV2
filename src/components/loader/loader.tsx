@@ -1,76 +1,58 @@
-// components/Loader.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import Particles from "../effects/particles-effect";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useState } from "react";
 
-gsap.registerPlugin(ScrollTrigger);
-
-export default function Loader({ onComplete }: { onComplete: () => void }) {
-  const loaderRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLHeadingElement>(null);
-  const [counter, setCounter] = useState(0);
+/**
+ * A short intro overlay. The page underneath is always rendered (and
+ * server-rendered), so search engines and slow connections get the content
+ * straight away; this only covers it for about a second.
+ */
+export default function Loader() {
+  const [count, setCount] = useState(0);
+  const [phase, setPhase] = useState<"counting" | "leaving" | "gone">("counting");
 
   useEffect(() => {
-    // Animate in the "Deevoe" text
-    gsap.fromTo(
-      textRef.current,
-      { opacity: 0, scale: 0.5, ease: "bounce.in" },
-      { opacity: 1, scale: 1, duration: 5.2, ease: "power3.out" }
-    );
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPhase("gone");
+      return;
+    }
 
-    let current = 0;
-    const interval = setInterval(() => {
-      current += 1;
-      setCounter(current);
+    const duration = 900;
+    const start = performance.now();
+    let frame = 0;
 
-      if (current >= 100) {
-        clearInterval(interval);
-
-        // Animate "Deevoe" text out
-        gsap.to(textRef.current, {
-          opacity: 0,
-          scale: 8.0,
-          duration: 1.8,
-          ease: "power2.inOut",
-        });
-
-        // Fade out loader after short delay
-        gsap.to(loaderRef.current, {
-          opacity: 0,
-          duration: 1,
-          delay: 0.6,
-          ease: "power2.out",
-          onComplete,
-        });
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      setCount(Math.round((1 - Math.pow(1 - progress, 3)) * 100));
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        setPhase("leaving");
       }
-    }, 20);
+    };
 
-    return () => clearInterval(interval);
-  }, [onComplete]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "leaving") return;
+    const timer = setTimeout(() => setPhase("gone"), 750);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  if (phase === "gone") return null;
 
   return (
-    <section
-      ref={loaderRef}
-      className="fixed inset-0 bg-white text-black z-[100] flex flex-col items-center justify-center"
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-[100] bg-paper text-ink flex items-end justify-between px-6 md:px-10 pb-6 md:pb-8 transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)]"
+      style={{ transform: phase === "leaving" ? "translateY(-100%)" : "none" }}
     >
-      <Particles
-        particleColors={["#000000", "#000000"]}
-        particleCount={300}
-        particleSpread={20}
-        speed={0.1}
-        particleBaseSize={100}
-        moveParticlesOnHover={true}
-        alphaParticles={false}
-        disableRotation={false}
-        className="absolute inset-0 z-0 "
-      />
-      <h1 ref={textRef} className="text-5xl font-bold tracking-tighter mb-4">
-        DeeVoe
-      </h1>
-      <p className="text-7xl absolute bottom-4 right-4">{counter}%</p>
-    </section>
+      <span className="text-2xl md:text-3xl font-extrabold tracking-tighter">DEEVOE</span>
+      <span className="font-mono text-6xl md:text-8xl tabular-nums leading-none">
+        {String(count).padStart(3, "0")}
+      </span>
+    </div>
   );
 }
